@@ -1,0 +1,229 @@
+{
+  "entities": {
+    "Employee": {
+      "title": "Employee",
+      "description": "RP Boy field agent managed by the Airtel Distributor Office Admin.",
+      "type": "object",
+      "properties": {
+        "adminUid": { "type": "string", "description": "Admin UID owning this distributor office" },
+        "employeeId": { "type": "string", "description": "Auto-generated ID such as RP-1001" },
+        "fullName": { "type": "string" },
+        "mobileNumber": { "type": "string" },
+        "workingArea": { "type": "string" },
+        "routeColorHex": { "type": "string" },
+        "passwordHash": { "type": "string" },
+        "passwordSalt": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["PENDING_ACTIVATION", "ACTIVE", "INACTIVE", "SUSPENDED"]
+        },
+        "onDuty": { "type": "boolean" },
+        "profileSelfieBase64": { "type": "string" },
+        "lastLat": { "type": "number" },
+        "lastLng": { "type": "number" },
+        "lastAccuracyMeters": { "type": "number" },
+        "lastAddress": { "type": "string" },
+        "lastLocationUpdatedAt": { "type": "string", "format": "date-time", "description": "Clients submit FieldValue.serverTimestamp()" },
+        "activatedAt": { "type": "string", "format": "date-time", "description": "Clients submit FieldValue.serverTimestamp()" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Clients submit FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Clients submit FieldValue.serverTimestamp()" }
+      },
+      "required": [
+        "adminUid",
+        "employeeId",
+        "fullName",
+        "mobileNumber",
+        "workingArea",
+        "routeColorHex",
+        "passwordHash",
+        "passwordSalt",
+        "status",
+        "onDuty",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AttendanceRecord": {
+      "title": "AttendanceRecord",
+      "description": "Duty start and end selfie, timestamps, and GPS locations.",
+      "type": "object",
+      "properties": {
+        "adminUid": { "type": "string" },
+        "employeeDocId": { "type": "string" },
+        "employeeId": { "type": "string" },
+        "employeeName": { "type": "string" },
+        "dateKey": { "type": "string" },
+        "status": { "type": "string", "enum": ["ON_DUTY", "COMPLETED"] },
+        "startTime": { "type": "string", "format": "date-time", "description": "Clients submit FieldValue.serverTimestamp()" },
+        "endTime": { "type": "string", "format": "date-time", "description": "Clients submit FieldValue.serverTimestamp()" },
+        "startLat": { "type": "number" },
+        "startLng": { "type": "number" },
+        "startAddress": { "type": "string" },
+        "startSelfieBase64": { "type": "string" },
+        "endLat": { "type": "number" },
+        "endLng": { "type": "number" },
+        "endAddress": { "type": "string" },
+        "endSelfieBase64": { "type": "string" },
+        "totalWorkingMinutes": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Clients submit FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Clients submit FieldValue.serverTimestamp()" }
+      },
+      "required": [
+        "adminUid",
+        "employeeDocId",
+        "employeeId",
+        "employeeName",
+        "dateKey",
+        "status",
+        "startTime",
+        "startLat",
+        "startLng",
+        "startAddress",
+        "startSelfieBase64",
+        "totalWorkingMinutes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RoutePoint": {
+      "title": "RoutePoint",
+      "description": "GPS coordinate logged during active duty.",
+      "type": "object",
+      "properties": {
+        "adminUid": { "type": "string" },
+        "employeeDocId": { "type": "string" },
+        "employeeId": { "type": "string" },
+        "employeeName": { "type": "string" },
+        "routeColorHex": { "type": "string" },
+        "dateKey": { "type": "string" },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "accuracyMeters": { "type": "number" },
+        "address": { "type": "string" },
+        "recordedAt": { "type": "string", "format": "date-time", "description": "Clients submit FieldValue.serverTimestamp()" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Clients submit FieldValue.serverTimestamp()" }
+      },
+      "required": [
+        "adminUid",
+        "employeeDocId",
+        "employeeId",
+        "employeeName",
+        "routeColorHex",
+        "dateKey",
+        "latitude",
+        "longitude",
+        "accuracyMeters",
+        "recordedAt",
+        "createdAt"
+      ]
+    },
+    "LongStayAlert": {
+      "title": "LongStayAlert",
+      "description": "Long stay stop exceeding threshold minutes within radius.",
+      "type": "object",
+      "properties": {
+        "adminUid": { "type": "string" },
+        "employeeDocId": { "type": "string" },
+        "employeeId": { "type": "string" },
+        "employeeName": { "type": "string" },
+        "dateKey": { "type": "string" },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "address": { "type": "string" },
+        "stayDurationMinutes": { "type": "integer" },
+        "acknowledged": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Clients submit FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Clients submit FieldValue.serverTimestamp()" }
+      },
+      "required": [
+        "adminUid",
+        "employeeDocId",
+        "employeeId",
+        "employeeName",
+        "dateKey",
+        "latitude",
+        "longitude",
+        "address",
+        "stayDurationMinutes",
+        "acknowledged",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminNotification": {
+      "title": "AdminNotification",
+      "description": "Real-time notification feed for activations, duty events, long stay, GPS, and announcements.",
+      "type": "object",
+      "properties": {
+        "adminUid": { "type": "string" },
+        "type": {
+          "type": "string",
+          "enum": [
+            "NEW_ACCOUNT_ACTIVATION",
+            "DUTY_START",
+            "DUTY_END",
+            "LONG_STAY_ALERT",
+            "GPS_UNAVAILABLE",
+            "EMPLOYEE_ANNOUNCEMENT"
+          ]
+        },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "employeeId": { "type": "string" },
+        "employeeName": { "type": "string" },
+        "address": { "type": "string" },
+        "stayDurationMinutes": { "type": "integer" },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Clients submit FieldValue.serverTimestamp()" }
+      },
+      "required": ["adminUid", "type", "title", "message", "read", "createdAt"]
+    },
+    "OfficeSettings": {
+      "title": "OfficeSettings",
+      "description": "Long stay alert threshold configuration.",
+      "type": "object",
+      "properties": {
+        "adminUid": { "type": "string" },
+        "stayThresholdMinutes": { "type": "integer" },
+        "radiusMeters": { "type": "number" },
+        "audibleAlarmEnabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Clients submit FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Clients submit FieldValue.serverTimestamp()" }
+      },
+      "required": [
+        "adminUid",
+        "stayThresholdMinutes",
+        "radiusMeters",
+        "audibleAlarmEnabled",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/offices/{adminUid}/employees/{employeeDocId}": {
+      "schema": { "$ref": "#/entities/Employee" },
+      "description": "RP Boy accounts managed by an office admin."
+    },
+    "/offices/{adminUid}/attendance/{attendanceId}": {
+      "schema": { "$ref": "#/entities/AttendanceRecord" },
+      "description": "Attendance logs with start/end selfies and GPS coordinates."
+    },
+    "/offices/{adminUid}/route_points/{pointId}": {
+      "schema": { "$ref": "#/entities/RoutePoint" },
+      "description": "Active duty GPS route breadcrumb points."
+    },
+    "/offices/{adminUid}/long_stay_alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/LongStayAlert" },
+      "description": "Recorded long stay alerts."
+    },
+    "/offices/{adminUid}/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/AdminNotification" },
+      "description": "Admin and employee notification events."
+    },
+    "/offices/{adminUid}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/OfficeSettings" },
+      "description": "Configurable long stay duration and geofence radius settings."
+    }
+  }
+}

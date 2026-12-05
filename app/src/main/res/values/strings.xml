@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">RP Boy Admin</string>
+    <string name="brand_name">NAKUL</string>
+    <string name="owner_name">নকুল</string>
+    <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="notification_channel_id">rp_boy_admin_alerts</string>
+    <string name="notification_channel_name">RP Boy Admin Alerts</string>
+    <string name="error_auth_missing">Google Sign-In configuration missing</string>
+</resources>

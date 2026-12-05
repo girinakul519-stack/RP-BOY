@@ -1,0 +1,308 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isNum(v) {
+      return v is int || v is float;
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn() &&
+        'email' in request.auth.token &&
+        'email_verified' in request.auth.token &&
+        request.auth.token.email == 'girinakul519@gmail.com' &&
+        request.auth.token.email_verified == true;
+    }
+
+    function isOfficeOwner(adminUid) {
+      return isSignedIn() && (request.auth.uid == adminUid || isBootstrappedAdmin());
+    }
+
+    function isValidEmployeeStatus(status) {
+      return status in ['PENDING_ACTIVATION', 'ACTIVE', 'INACTIVE', 'SUSPENDED'];
+    }
+
+    function isValidEmployee(data, adminUid) {
+      return data.adminUid is string && data.adminUid == adminUid &&
+        data.employeeId is string && data.employeeId.size() >= 3 && data.employeeId.size() <= 24 &&
+        data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 80 &&
+        data.mobileNumber is string && data.mobileNumber.size() >= 10 && data.mobileNumber.size() <= 15 &&
+        data.workingArea is string && data.workingArea.size() >= 2 && data.workingArea.size() <= 120 &&
+        data.routeColorHex is string && data.routeColorHex.size() >= 7 && data.routeColorHex.size() <= 9 &&
+        data.passwordHash is string && data.passwordHash.size() >= 16 && data.passwordHash.size() <= 128 &&
+        data.passwordSalt is string && data.passwordSalt.size() >= 8 && data.passwordSalt.size() <= 64 &&
+        data.status is string && isValidEmployeeStatus(data.status) &&
+        data.onDuty is bool &&
+        (!('profileSelfieBase64' in data) || data.profileSelfieBase64 == null || (data.profileSelfieBase64 is string && data.profileSelfieBase64.size() <= 150000)) &&
+        (!('lastLat' in data) || data.lastLat == null || isNum(data.lastLat)) &&
+        (!('lastLng' in data) || data.lastLng == null || isNum(data.lastLng)) &&
+        (!('lastAccuracyMeters' in data) || data.lastAccuracyMeters == null || isNum(data.lastAccuracyMeters)) &&
+        (!('lastAddress' in data) || data.lastAddress == null || (data.lastAddress is string && data.lastAddress.size() <= 200)) &&
+        (!('lastLocationUpdatedAt' in data) || data.lastLocationUpdatedAt == null || (data.lastLocationUpdatedAt is timestamp && data.lastLocationUpdatedAt <= request.time)) &&
+        (!('activatedAt' in data) || data.activatedAt == null || (data.activatedAt is timestamp && data.activatedAt <= request.time)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAttendance(data, adminUid) {
+      return data.adminUid is string && data.adminUid == adminUid &&
+        data.employeeDocId is string && data.employeeDocId.size() >= 1 && data.employeeDocId.size() <= 128 &&
+        data.employeeId is string && data.employeeId.size() >= 3 && data.employeeId.size() <= 24 &&
+        data.employeeName is string && data.employeeName.size() >= 2 && data.employeeName.size() <= 80 &&
+        data.dateKey is string && data.dateKey.size() == 10 &&
+        data.status is string && data.status in ['ON_DUTY', 'COMPLETED'] &&
+        data.startTime is timestamp && data.startTime <= request.time &&
+        (!('endTime' in data) || data.endTime == null || (data.endTime is timestamp && data.endTime <= request.time)) &&
+        isNum(data.startLat) && isNum(data.startLng) &&
+        data.startAddress is string && data.startAddress.size() <= 200 &&
+        data.startSelfieBase64 is string && data.startSelfieBase64.size() <= 150000 &&
+        (!('endLat' in data) || data.endLat == null || isNum(data.endLat)) &&
+        (!('endLng' in data) || data.endLng == null || isNum(data.endLng)) &&
+        (!('endAddress' in data) || data.endAddress == null || (data.endAddress is string && data.endAddress.size() <= 200)) &&
+        (!('endSelfieBase64' in data) || data.endSelfieBase64 == null || (data.endSelfieBase64 is string && data.endSelfieBase64.size() <= 150000)) &&
+        data.totalWorkingMinutes is int && data.totalWorkingMinutes >= 0 && data.totalWorkingMinutes <= 1440 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidRoutePoint(data, adminUid) {
+      return data.adminUid is string && data.adminUid == adminUid &&
+        data.employeeDocId is string && data.employeeDocId.size() >= 1 && data.employeeDocId.size() <= 128 &&
+        data.employeeId is string && data.employeeId.size() >= 3 && data.employeeId.size() <= 24 &&
+        data.employeeName is string && data.employeeName.size() >= 2 && data.employeeName.size() <= 80 &&
+        data.routeColorHex is string && data.routeColorHex.size() >= 7 && data.routeColorHex.size() <= 9 &&
+        data.dateKey is string && data.dateKey.size() == 10 &&
+        isNum(data.latitude) && isNum(data.longitude) && isNum(data.accuracyMeters) &&
+        (!('address' in data) || data.address == null || (data.address is string && data.address.size() <= 200)) &&
+        data.recordedAt is timestamp && data.recordedAt <= request.time &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidLongStayAlert(data, adminUid) {
+      return data.adminUid is string && data.adminUid == adminUid &&
+        data.employeeDocId is string && data.employeeDocId.size() >= 1 && data.employeeDocId.size() <= 128 &&
+        data.employeeId is string && data.employeeId.size() >= 3 && data.employeeId.size() <= 24 &&
+        data.employeeName is string && data.employeeName.size() >= 2 && data.employeeName.size() <= 80 &&
+        data.dateKey is string && data.dateKey.size() == 10 &&
+        isNum(data.latitude) && isNum(data.longitude) &&
+        data.address is string && data.address.size() >= 1 && data.address.size() <= 200 &&
+        data.stayDurationMinutes is int && data.stayDurationMinutes >= 1 && data.stayDurationMinutes <= 1440 &&
+        data.acknowledged is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidNotification(data, adminUid) {
+      return data.adminUid is string && data.adminUid == adminUid &&
+        data.type is string && data.type in [
+          'NEW_ACCOUNT_ACTIVATION',
+          'DUTY_START',
+          'DUTY_END',
+          'LONG_STAY_ALERT',
+          'GPS_UNAVAILABLE',
+          'EMPLOYEE_ANNOUNCEMENT'
+        ] &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.message is string && data.message.size() >= 1 && data.message.size() <= 500 &&
+        (!('employeeId' in data) || data.employeeId == null || (data.employeeId is string && data.employeeId.size() <= 24)) &&
+        (!('employeeName' in data) || data.employeeName == null || (data.employeeName is string && data.employeeName.size() <= 80)) &&
+        (!('address' in data) || data.address == null || (data.address is string && data.address.size() <= 200)) &&
+        (!('stayDurationMinutes' in data) || data.stayDurationMinutes == null || (data.stayDurationMinutes is int && data.stayDurationMinutes >= 0)) &&
+        data.read is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidSettings(data, adminUid) {
+      return data.adminUid is string && data.adminUid == adminUid &&
+        data.stayThresholdMinutes is int && data.stayThresholdMinutes >= 1 && data.stayThresholdMinutes <= 120 &&
+        isNum(data.radiusMeters) && data.radiusMeters >= 10 && data.radiusMeters <= 5000 &&
+        data.audibleAlarmEnabled is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /offices/{adminUid} {
+      allow get: if isValidId(adminUid) && isOfficeOwner(adminUid);
+      allow list: if false;
+      allow create, update, delete: if false;
+
+      match /employees/{employeeDocId} {
+        allow get: if isValidId(adminUid) && isValidId(employeeDocId) && isOfficeOwner(adminUid);
+        allow list: if isOfficeOwner(adminUid);
+        allow create: if isValidId(adminUid) && isValidId(employeeDocId) &&
+          isOfficeOwner(adminUid) &&
+          incoming().keys().hasAll([
+            'adminUid', 'employeeId', 'fullName', 'mobileNumber',
+            'workingArea', 'routeColorHex', 'passwordHash', 'passwordSalt',
+            'status', 'onDuty', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'adminUid', 'employeeId', 'fullName', 'mobileNumber',
+            'workingArea', 'routeColorHex', 'passwordHash', 'passwordSalt',
+            'status', 'onDuty', 'profileSelfieBase64', 'lastLat', 'lastLng',
+            'lastAccuracyMeters', 'lastAddress', 'lastLocationUpdatedAt',
+            'activatedAt', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidEmployee(incoming(), adminUid);
+        allow update: if isValidId(adminUid) && isValidId(employeeDocId) &&
+          isOfficeOwner(adminUid) &&
+          isValidEmployee(incoming(), adminUid) &&
+          incoming().adminUid == existing().adminUid &&
+          incoming().employeeId == existing().employeeId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'fullName', 'mobileNumber', 'workingArea', 'routeColorHex',
+            'passwordHash', 'passwordSalt', 'status', 'onDuty',
+            'profileSelfieBase64', 'lastLat', 'lastLng', 'lastAccuracyMeters',
+            'lastAddress', 'lastLocationUpdatedAt', 'activatedAt', 'updatedAt'
+          ]);
+        allow delete: if isValidId(adminUid) && isValidId(employeeDocId) && isOfficeOwner(adminUid);
+      }
+
+      match /attendance/{attendanceId} {
+        allow get: if isValidId(adminUid) && isValidId(attendanceId) && isOfficeOwner(adminUid);
+        allow list: if isOfficeOwner(adminUid);
+        allow create: if isValidId(adminUid) && isValidId(attendanceId) &&
+          isOfficeOwner(adminUid) &&
+          incoming().keys().hasAll([
+            'adminUid', 'employeeDocId', 'employeeId', 'employeeName',
+            'dateKey', 'status', 'startTime', 'startLat', 'startLng',
+            'startAddress', 'startSelfieBase64', 'totalWorkingMinutes',
+            'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'adminUid', 'employeeDocId', 'employeeId', 'employeeName',
+            'dateKey', 'status', 'startTime', 'endTime', 'startLat', 'startLng',
+            'startAddress', 'startSelfieBase64', 'endLat', 'endLng',
+            'endAddress', 'endSelfieBase64', 'totalWorkingMinutes',
+            'createdAt', 'updatedAt'
+          ]) &&
+          isValidAttendance(incoming(), adminUid);
+        allow update: if isValidId(adminUid) && isValidId(attendanceId) &&
+          isOfficeOwner(adminUid) &&
+          isValidAttendance(incoming(), adminUid) &&
+          incoming().adminUid == existing().adminUid &&
+          incoming().employeeDocId == existing().employeeDocId &&
+          incoming().createdAt == existing().createdAt &&
+          existing().status != 'COMPLETED' &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'endTime', 'endLat', 'endLng', 'endAddress',
+            'endSelfieBase64', 'totalWorkingMinutes', 'updatedAt'
+          ]);
+        allow delete: if false;
+      }
+
+      match /route_points/{pointId} {
+        allow get: if isValidId(adminUid) && isValidId(pointId) && isOfficeOwner(adminUid);
+        allow list: if isOfficeOwner(adminUid);
+        allow create: if isValidId(adminUid) && isValidId(pointId) &&
+          isOfficeOwner(adminUid) &&
+          incoming().keys().hasAll([
+            'adminUid', 'employeeDocId', 'employeeId', 'employeeName',
+            'routeColorHex', 'dateKey', 'latitude', 'longitude',
+            'accuracyMeters', 'recordedAt', 'createdAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'adminUid', 'employeeDocId', 'employeeId', 'employeeName',
+            'routeColorHex', 'dateKey', 'latitude', 'longitude',
+            'accuracyMeters', 'address', 'recordedAt', 'createdAt'
+          ]) &&
+          isValidRoutePoint(incoming(), adminUid);
+        allow update, delete: if false;
+      }
+
+      match /long_stay_alerts/{alertId} {
+        allow get: if isValidId(adminUid) && isValidId(alertId) && isOfficeOwner(adminUid);
+        allow list: if isOfficeOwner(adminUid);
+        allow create: if isValidId(adminUid) && isValidId(alertId) &&
+          isOfficeOwner(adminUid) &&
+          incoming().keys().hasAll([
+            'adminUid', 'employeeDocId', 'employeeId', 'employeeName',
+            'dateKey', 'latitude', 'longitude', 'address',
+            'stayDurationMinutes', 'acknowledged', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'adminUid', 'employeeDocId', 'employeeId', 'employeeName',
+            'dateKey', 'latitude', 'longitude', 'address',
+            'stayDurationMinutes', 'acknowledged', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidLongStayAlert(incoming(), adminUid);
+        allow update: if isValidId(adminUid) && isValidId(alertId) &&
+          isOfficeOwner(adminUid) &&
+          isValidLongStayAlert(incoming(), adminUid) &&
+          incoming().adminUid == existing().adminUid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['acknowledged', 'stayDurationMinutes', 'updatedAt']);
+        allow delete: if false;
+      }
+
+      match /notifications/{notificationId} {
+        allow get: if isValidId(adminUid) && isValidId(notificationId) && isOfficeOwner(adminUid);
+        allow list: if isOfficeOwner(adminUid);
+        allow create: if isValidId(adminUid) && isValidId(notificationId) &&
+          isOfficeOwner(adminUid) &&
+          incoming().keys().hasAll([
+            'adminUid', 'type', 'title', 'message', 'read', 'createdAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'adminUid', 'type', 'title', 'message', 'employeeId',
+            'employeeName', 'address', 'stayDurationMinutes', 'read', 'createdAt'
+          ]) &&
+          isValidNotification(incoming(), adminUid);
+        allow update: if isValidId(adminUid) && isValidId(notificationId) &&
+          isOfficeOwner(adminUid) &&
+          isValidNotification(incoming(), adminUid) &&
+          incoming().adminUid == existing().adminUid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+        allow delete: if false;
+      }
+
+      match /settings/{settingId} {
+        allow get: if isValidId(adminUid) && isValidId(settingId) && isOfficeOwner(adminUid);
+        allow list: if isOfficeOwner(adminUid);
+        allow create: if isValidId(adminUid) && isValidId(settingId) &&
+          isOfficeOwner(adminUid) &&
+          incoming().keys().hasAll([
+            'adminUid', 'stayThresholdMinutes', 'radiusMeters',
+            'audibleAlarmEnabled', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'adminUid', 'stayThresholdMinutes', 'radiusMeters',
+            'audibleAlarmEnabled', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidSettings(incoming(), adminUid);
+        allow update: if isValidId(adminUid) && isValidId(settingId) &&
+          isOfficeOwner(adminUid) &&
+          isValidSettings(incoming(), adminUid) &&
+          incoming().adminUid == existing().adminUid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'stayThresholdMinutes', 'radiusMeters', 'audibleAlarmEnabled', 'updatedAt'
+          ]);
+        allow delete: if false;
+      }
+    }
+  }
+}

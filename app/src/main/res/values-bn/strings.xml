@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">RP Boy Admin</string>
+    <string name="brand_name">NAKUL</string>
+    <string name="owner_name">নকুল</string>
+    <string name="sign_in_with_google">Google দিয়ে সাইন ইন করুন</string>
+    <string name="notification_channel_id">rp_boy_admin_alerts</string>
+    <string name="notification_channel_name">RP Boy অ্যাডমিন অ্যালার্ট</string>
+    <string name="error_auth_missing">Google সাইন-ইন কনফিগারেশন পাওয়া যায়নি</string>
+</resources>
