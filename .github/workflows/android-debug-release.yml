@@ -1,0 +1,139 @@
+name: Build & Publish Debug APK
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-release-apk:
+    name: Build Debug APK & Publish Release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Ensure Android SDK licenses are accepted
+        run: |
+          if command -v sdkmanager >/dev/null 2>&1; then
+            yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          elif [ -n "${ANDROID_SDK_ROOT:-}" ] && [ -x "${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+          fi
+
+      - name: Restore or initialize debug keystore
+        run: |
+          if [ ! -f debug.keystore ]; then
+            if [ -f debug.keystore.base64 ]; then
+              base64 -d debug.keystore.base64 > debug.keystore
+              echo "Restored debug.keystore from debug.keystore.base64"
+            else
+              keytool -genkeypair -v \
+                -keystore debug.keystore \
+                -storepass android \
+                -alias androiddebugkey \
+                -keypass android \
+                -keyalg RSA \
+                -keysize 2048 \
+                -validity 10000 \
+                -dname "CN=Android Debug,O=Android,C=US"
+              echo "Generated standard fallback debug.keystore"
+            fi
+          fi
+
+      - name: Prepare environment configuration
+        env:
+          SECRET_MAPS_API_KEY: ${{ secrets.MAPS_API_KEY }}
+          SECRET_GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [ ! -f .env ] && [ -f .env.example ]; then
+            cp .env.example .env
+          fi
+          touch .env
+          if [ -n "$SECRET_MAPS_API_KEY" ]; then
+            grep -v '^MAPS_API_KEY=' .env > .env.tmp || true
+            mv .env.tmp .env
+            printf 'MAPS_API_KEY=%s\n' "$SECRET_MAPS_API_KEY" >> .env
+          fi
+          if [ -n "$SECRET_GEMINI_API_KEY" ]; then
+            grep -v '^GEMINI_API_KEY=' .env > .env.tmp || true
+            mv .env.tmp .env
+            printf 'GEMINI_API_KEY=%s\n' "$SECRET_GEMINI_API_KEY" >> .env
+          fi
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build Debug APK
+        run: |
+          if [ -f ./gradlew ]; then
+            chmod +x ./gradlew
+            ./gradlew :app:assembleDebug --no-daemon --stacktrace
+          else
+            gradle :app:assembleDebug --no-daemon --stacktrace
+          fi
+
+      - name: Collect and verify Debug APK
+        id: apk
+        run: |
+          APK_PATH=$(find app/build/outputs/apk/debug -maxdepth 2 -type f -name "*.apk" | head -n 1)
+          if [ -z "$APK_PATH" ] || [ ! -f "$APK_PATH" ]; then
+            echo "Error: Debug APK not found in app/build/outputs/apk/debug" >&2
+            exit 1
+          fi
+
+          mkdir -p release-artifacts
+          cp "$APK_PATH" release-artifacts/app-debug.apk
+          ls -lh release-artifacts/app-debug.apk
+
+          APP_ID=$(python3 -c 'import json, os; p = "app/build/outputs/apk/debug/output-metadata.json"; print(json.load(open(p)).get("applicationId", "unknown") if os.path.exists(p) else "unknown")')
+          echo "app_id=$APP_ID" >> "$GITHUB_OUTPUT"
+
+      - name: Upload Debug APK workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug-apk
+          path: release-artifacts/app-debug.apk
+          retention-days: 30
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: debug-b${{ github.run_number }}
+          name: Debug Build #${{ github.run_number }}
+          make_latest: true
+          prerelease: false
+          generate_release_notes: true
+          body: |
+            Automated Debug APK build for `${{ steps.apk.outputs.app_id }}` (commit `${{ github.sha }}`).
+
+            ### Permanent Direct APK Download URL
+            `https://github.com/${{ github.repository }}/releases/latest/download/app-debug.apk`
+          files: |
+            release-artifacts/app-debug.apk
+
+      - name: Print permanent download link in job summary
+        run: |
+          {
+            echo "## Debug APK Published"
+            echo ""
+            echo "- **Application ID:** \`${{ steps.apk.outputs.app_id }}\`"
+            echo "- **Permanent Direct APK Download URL:**"
+            echo "  https://github.com/${{ github.repository }}/releases/latest/download/app-debug.apk"
+          } >> "$GITHUB_STEP_SUMMARY"
